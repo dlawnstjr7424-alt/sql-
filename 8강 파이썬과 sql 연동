@@ -1,0 +1,65 @@
+파이썬 MYSQL 연결
+
+아나콘다 설치
+conda install pymysql
+
+패키지 불러오기
+import pymysql
+
+con = pymysql.connect(
+    user = 'root',
+    password = '7458',
+    host = '127.0.0.1',
+    db = 'shop',
+    charset = 'utf8'
+    )
+데이터베이스의 커서 객체 가져오기(커서? 데이터베이스에서 데이터 중 특정 위치, 특정 행을 가르킬 때 커서가 나옴)
+mycursor = con.cursor()
+
+테이블 가져오기(앞 뒤 따움표 3개 줄바꿈을 한 문자열 형태)
+query = """
+select * from goods;
+"""
+커리 실행
+mycursor.excute(query)
+fetchall() = 서버로부터 데이터 가져옴
+data = mycursor.fetchall()
+연결 종료
+con.close()
+
+데이터 추가
+mycursor = con.cursor()
+query = """
+    insert into goods (goods_id, goods_name, goods_classify, sell_price, buy_price, register_date)
+    values ('0009', '스테이플러', '사무용품', '2000', '1500', '2020-12-30')
+"""
+
+mycursor.execute(query)
+
+삽입, 갱신, 삭제 등 DML문장 실행 하는 경우
+con.commit() (데이터 확정 갱신하는 작업 실행)
+
+판다스 패키지 SQL 데이터 함수 불러오거나 저장
+import pandas as pd
+from sqlalchemy import create_engine
+pandas에서 sql 연결 시 SQLalchemy ORM 사용
+(ORM(object relational mapping)? 어플리케이션과 데이터베이스 연결할 때 
+sql 언어가 아닌 어플리케이션 개발언어로 데이터베이스 접근할 수 있게 만드는 툴)
+ex) 파이썬 코드를 sql 쿼리 코드로 자동 변환해서 sql 코드 따로 짤 필요 없음
+# engine = create_engine('mysql+pymysql: //[사용자명]:[비밀번호]@[호스트:포트]/[사용할 데이터베이스]')
+engine = create_engine('mysql+pymysql: //root : 7458@127.0.0.1:3336/shop')
+
+query = """select * from goods:"""
+goods = pd.read_sql(query, con = engine) 데이터프레임 형태로 불러오기
+engine.dispose() 연결 종료
+
+데이터 프레임을 sql 데이터베이스에 저장
+import seaborn as sns
+iris = sns.load_dataset('iris')
+
+engine = create_engine('mysql + pymysql: //root:7458@127.0.0.1:3336/shop')
+iris.to_sql(name = 'iris', con = engine, index = False, if_exists = 'replace') 인덱스 false설정 생성 안됨 해당 테이블 존재할시 데이터 덮어씀
+engine.dispose()
+
+퀀트 투자에 사용할 시계열 데이터 두가지 특성
+

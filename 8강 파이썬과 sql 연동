@@ -47,7 +47,7 @@ pandas에서 sql 연결 시 SQLalchemy ORM 사용
 sql 언어가 아닌 어플리케이션 개발언어로 데이터베이스 접근할 수 있게 만드는 툴)
 ex) 파이썬 코드를 sql 쿼리 코드로 자동 변환해서 sql 코드 따로 짤 필요 없음
 # engine = create_engine('mysql+pymysql: //[사용자명]:[비밀번호]@[호스트:포트]/[사용할 데이터베이스]')
-engine = create_engine('mysql+pymysql: //root : 7458@127.0.0.1:3336/shop')
+engine = create_engine('mysql+pymysql: //root : 7458@127.0.0.1:3306/shop')
 
 query = """select * from goods:"""
 goods = pd.read_sql(query, con = engine) 데이터프레임 형태로 불러오기
@@ -57,9 +57,119 @@ engine.dispose() 연결 종료
 import seaborn as sns
 iris = sns.load_dataset('iris')
 
-engine = create_engine('mysql + pymysql: //root:7458@127.0.0.1:3336/shop')
+engine = create_engine('mysql + pymysql: //root:7458@127.0.0.1:3306/shop')
 iris.to_sql(name = 'iris', con = engine, index = False, if_exists = 'replace') 인덱스 false설정 생성 안됨 해당 테이블 존재할시 데이터 덮어씀
 engine.dispose()
 
 퀀트 투자에 사용할 시계열 데이터 두가지 특성
+1.insert:시간이 지남에 따라 데이터 추가
+2.update:간혹 과거 데이터 수정
 
+to_sql()함수를 이용해 시계열 데이터를 SQL에 저장할 시 발생 문제와 upsert 기능을 사용하는 방법
+DB 만들 때 sqlalchemy_utils의 create_database()함수 사용
+from sqlalchemy_utils import create_database 패키지 없을 때(pip install sqlalchemy-utils)
+
+create_database('mysql + pymysql: //root:7458@127.0.0.1:3306/exam')
+
+price = pd.DataFrame({
+        "날짜": ['2021-01-02', '2021-01-03'],
+        "티커": ['000001', '000001'],
+        "종가": [1340, 1315],
+        "거래량": [1000, 2000]
+})
+데이터 프레임 SQL에 저장
+engine = create_engine('mysql + pymysql: //root:7458@127.0.0.1:3306/exam')
+price.to_sql('price', con=engine, if_exists = 'append', index=False) 
+price 테이블에 저장, 엔진 정보, 테이블이 존재할 경우 기존 테이블에 데이터 추가, 행 없이
+engine.dispose() engine 해제
+
+새로운 데이터 합치기
+new = pd.DataFrame({
+        "날짜": ['2021-01-04'],
+        "티커": ['000001'],
+        "종가": [1320],
+        "거래량": [1500]
+})
+price=pd.concat([price, new]) 합치기 
+
+engine = create_engine('mysql + pymysql://root:7458@127.0.0.1:3306/exam')
+price.to_sql('price', con=engine, if_exists = 'append', index=False)
+engine.dispose()        
+
+중복 발생 append > replace 변경 시 이전 데이터 모두 삭제되는 오류
+upsert 구현
+sql에서 upsert 구현하는 query
+insert into @table
+(arg1, arg2, arg3)
+values
+(@arg1, @arg2, @arg3)
+on duplicate key update(key를 제외한 update할 컬럼) 키값(arg1)이 데이터(@arg1)에 이미 존재한다면 @arg2와 @arg3로 업데이트
+arg2 =@arg2, arg3 =@arg3
+
+Create Table price_2(                       (char은 고정 문자열 varchar은 바뀔 수 있는 문자열 integer(int)는 숫자 정수)
+   날짜 varchar(10),
+   티커 varchar(10),
+   종가 int,
+   거래량 int,
+   Primary key(날짜, 티커) (같은 날짜에 여러 티커 존재 가능)
+);
+
+insert into price_2(날짜, 티커, 종가, 거래량)
+values
+('2021-01-02', '000001', 1340, 1000),
+('2021-01-03', '000001', 1315, 2000),
+('2021-01-02', '000002', 500, 200);
+
+select * from price_2;
+
+insert into price_2
+values
+('2021-01-02', '000001', 1340, 1000),
+('2021-01-03', '000001', 1315, 2000),
+('2021-01-02', '000002', 500, 200),
+('2021-01-03', '000002', 1380, 3000)
+as new
+on duplicate key update
+종가 = new.종가, 거래량 = new.거래량;
+
+
+select * from price_2;
+입력된값만 추가 됨
+
+입력과 업데이트 동시에 하는 법
+insert into price_2(날짜, 티커, 종가, 거래량)
+values
+('2021-01-02', '000001', 1300, 1100), 업데이트
+('2021-01-04', '000001', 1300, 2000)  입력
+as new
+on duplicate key update
+종가 = new.종가, 거래량 = new.거래량;
+
+upsert 기능 파이썬에서
+price = pd.DataFrame({
+    "날짜": ['2021-01-04', '2021-01-04'],
+    "티커": ['000001', '000002'],
+    "종가": [1320, 1315],
+    "거래량": [2100, 1500]
+})
+
+args = price.values.tolist() price list 형태로 변환
+
+
+con = pymysql.connect(
+      user = 'root',
+      password = '7458',
+      host = '127.0.0.1',
+      db = 'exam',
+      charset = 'utf8')
+
+query = """
+    insert into price_2 (날짜,티커,종가,거래량)
+    values (%s, %s, %s, %s) as new
+    on duplicate key update
+    종가 = new.종가, 거래량 = new.거래량;
+"""
+mycursor = con.cursor() 커서객체를 받아옴
+mycursor = executemany(query, args) sql 쿼리를 데이터베이스 서버로 보냄
+con.commit() 확정
+con.close()   engine 관련 dispose 이건 쿼리 close

@@ -1,0 +1,129 @@
+파일 불러올 때 인코딩 깨지는 문제 발생
+인코딩: 사람 > 컴퓨터
+디코딩: 컴퓨터 > 사람
+한글을 인코딩 하는 데 쓰이는
+EUC-KR, CP949 UTF-8
+ex) 퀀트 인코딩 하는 법
+1. '퀀' '트' 문자에 코드 부여 (완성형)
+2. 구성하는 모음과 자음을 나누어 'ㅋ' 'ㅜ' 'ㅓ' 등등 코드 부여 (조합형)
+
+EUC-KR
+한글 인코딩 중 완성형
+2350개 번호를 붙임
+2350개 문자로 모든 한글 자모 표현 부족 > 마이크로소프트 CP949
+CP949
+11720개 한글 문자에 번호 붙임
+기존 EUC-KR보다 표현 한글 많음
+조합형 UTF-8
+한글뿐 아닌 다양한 언어에 적용 장점
+전세계 대부분 웹페이지 UTF-8 이용
+
+클라이언트 각 다른 방법으로 데이터 요청
+서버 받아들이지 못함
+
+방지하기 위해 규정된 약속이나 표준에 맞춰
+데이터 요청
+이러한 약속 http
+
+http 요청 방식
+get : 특정 정보 조회
+post : 새로운 정보 등록
+put
+delete
+크롤링에는 get, post
+
+페이지 권한 X 403 페이지를 찾을 수 X 404
+403, 404는 http 상태 코드
+상태 코드
+100 요청 수신 처리 중
+200 요청 정상 처리
+300 요청을 완료하려면 추가 행동 필요
+400 클라이언트 오류 잘못된 문법등으로 서버 요청 수행 X
+500 서버 오류, 서버 정상 요청 처리 못함
+응답받은 정보 사람이 확인하려면 보기 편한 방식으로 바꿔야함
+
+웹페이지
+대부분 레이아웃 잡아주는 HTML
+색깔, 배경색, 배치 등 화면을 꾸며주는 CSS
+
+크롤링하려는 부분 웹페이지 어떤 태그 내에 위치하는지
+어떻게 크롤링 기초 html css 알아야함
+
+https://www.w3schools.com/html/tryit.asp?filename=tryhtml_intro
+
+head와 body로 이루어짐
+
+크롤링 태그와 속성 내용을 기준으로 긁어옴
+
+<p align="center">퀀트 투자 </p>
+h태그 폰트 크기 나타냄 (1~6) 숫자 작을수록 크기 큼
+<h1>Page heading: size 1</h1>
+
+p태그 문단을 나타내는 태그
+list 나타낼때 ul 태그 ol 태그 사용
+ul 순서가 없는 리스트
+ol 순서 있는 리스트
+<ul>
+ <li>List1</li>
+ <li>List2</li>
+ <li>List3</li>
+</ul>
+
+<h2> Ordered List </h2>
+<ol>
+ <li>List A</li>
+ <li>List B</li>
+ </ol>
+table 태그 : 표 만드는 태그
+<table>
+ <tr>                   행을 만듬 th는 td보다 굵게 표현 주로 제목에 표현
+   <th>Column 1</th>
+   <th>Column 2</th>
+   <th>Column 3</th>
+ <tr>
+   <td>1</td>
+   <td>2</td>
+   <td>3</td>
+
+a태그와 img태그 다른 태그와는 다르게 속성과 결합해서 쓰임
+a태그 href 속성과 결합하여 다른 페이지 링크 검
+img태그 src 속성과 결합 이미지 불러옴
+
+<a href = "링크">Henry's Quantopia</a> Henry'sQuantopia를 누르면 링크로 연결
+<img src = "그림 주소", width = "숫자", height = "숫자"> 가로길이 세로길이
+
+div태그 화면의 전체적인 틀(레이아웃)을 만들 때 주로 사용하는 태그
+단독 사용 가능 or style 속성과 같이 사용 가능 
+<div style = "background-color:black;color:white"> 배경색 검정색 글자색 하얀색
+
+CSS 웹페이지 꾸며주는 역할
+<head>
+<style>
+body {background-color: powderblue;}
+h4 {color: blue;}
+</style>
+</head>
+<body>                       
+<h4>This is a heading</h4>    h4 blue로 됨
+<p>This is a first paragraph.</p>
+<p>This is a second paragraph.</p>
+</body>
+</html>
+클래스 속성 이용하면 특정 이름 가진 클래스에 동일한 효과 부여
+클래스 이름 앞에 .을 붙임
+.language {
+  background-color: tomato;
+  color: white;
+  padding: 10px;
+}
+<h2 class="language">Python</h2> 클래스 적용
+
+id는 단 하나만(권장) 클래스는 여러개 상관 없음
+#myHeader {
+  background-color: lightblue;
+  color: black;
+  padding: 15px;
+  text-align: center;
+}
+
+<h1 id="myHeader">My Header</h1>

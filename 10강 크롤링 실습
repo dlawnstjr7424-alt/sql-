@@ -1,0 +1,128 @@
+무한 크롤링: 웹사이트 쉬지않고 크롤링 > 해당 웹사이트 자원 독점 타인의 사용 막음
+하나의 페이지 크롤링하고 1~2초 뒤 다음 페이지 크롤링(why? 동일 IP로 쉬지 않고 크롤링하면 접속 막을 수 있음)
+신문, 책, 논문, 사진 등 저작권 있는 정보 크롤링 시 법적 제재 받을 수 있음
+
+크롤링 방법
+1.GET
+인터넷 주소를 기준으로 파일 요청 앰퍼샌드, 물음표 형식으로 서버에 전달
+query=헤지펀드&oquery=퀀트 현재 입력값 헤지펀드 전 값 oquery
+
+2.POST(URL안바뀜)
+클라이언트 쿼리 body에 넣어 전송 요청 내용을 볼 수 없음
+
+크롤링 방법
+request 패키지의 get post 함수 이용 데이터 요청
+bs4패키지 함수 이용 원하는 데이터 찾음
+클렌징
+
+데이터 불러올 url
+import requests as rq
+url = 'https://quotes.toscrape.com/'
+quote = rq.get(url)
+quote.content (html 정보)
+
+from bs4 import BeautifulSoup
+quote_html = BeautifulSoup(quote.content) html요소에 접근하기 쉬운 BeautifulSoup 객체로 변경
+quote_html
+
+quote_div = quote_html.find_all('div', class_ = 'quote') div 태그,  quote 클래스_ 해줘야함
+quote_div
+quote_div[0].find_all('span', class_ = 'text')[0].text span 태그 class가 text인 것
+글자만 뽑고 싶을때 [0]붙이고 .text
+
+[i.find_all('span',class_ = 'text')[0].text for i in quote_div] list에 for문 넣어 모든 명언 추출
+
+select()함수 사용 원하는 데이터 존재하는 태그 입력 가능
+
+quote_text = quote_html.select('div.quote > span.text') 태그는 SPAN 인데 클래스명이 TEXT인 것
+quote_text 
+
+[i.text for i in quote_text]
+
+quote_author = quote_html.select('div.quote > span > small.author') small 태그 명언 말한 사람들 정보 나옴
+[i.text for i in quote_author] 명언을 만든 사람만 뽑음
+<about 링크>
+class가 quote인 div태그
+> span 태그
+> a태그의 href 속성
+> 속성값
+quote_link = quote_html.select('div.quote > span > a') 태그를 찾음
+quote_link[0]['href'] 속성명에 속성값에 해당하는 정보를 찾음
+[i['href'] for i in quote_link] 속성값들 한 번에 추출
+
+import requests as rq 웹페이지에서 정보를 불러옴
+from bs4 import BeautifulSoup 원하는 태그나 내용을 쉽게 찾도록 정리하는 도구
+
+url = 'https://finance.naver.com/news/news_list.naver?mode=LSS2D&section_id=101&section_id2=258' url 설정
+data = rq.get(url) 어떻게 불러올건지 get post 설정
+html = BeautifulSoup(data.content) content는 request함수로 불러온 원본 데이터 이걸 beautifulsoup 구조로 바꿔야함
+
+<제목 부분>
+dl 태그
+> class가 articleSubject 인 dd 태그
+> a 태그
+> title 속성의 속성값
+
+html_select = html.select('dl > dd.articleSubject > a') 제목 부분에 해당되는 태그 클래스 추출
+html_select[0]['title'] 속성 값에 해당하는 텍스트 제목 추출
+[i['title'] for i in html_select] 제목 부분만 모두 추출
+
+주가 총액 테이블 가져올 때 판다스 패키지 사용 (표 바로 데이터 분석용 형태로 바꾸기 편해서 판다스 사용)
+import pandas as pd
+url = 'https://en.wikipedia.org/wiki/List_of_countries_by_stock_market_capitalization'
+tbl = pd.read_html(url) 현재는 위키미디아 정책으로 user-agent 명시 해야됨 즉 이 코드로 바로 수행 안되고
+나누어서 수행
+gpt 코드 stringio는 문자열 html 데이터로 변환
+import pandas as pd
+import requests as rq
+from io import StringIO
+
+url = 'https://en.wikipedia.org/wiki/List_of_countries_by_stock_market_capitalization'
+
+headers = {
+    'User-Agent': 'PythonStudy/1.0'
+}
+
+response = rq.get(url, headers=headers)
+response.raise_for_status()
+
+tbl = pd.read_html(StringIO(response.text))
+
+tbl[0]
+
+POST 방식 코드
+
+url 에 개발자 도구 head 부분 request url 입력 위 url 입력하면 안됌
+url = ' '
+payload는 payload 탭에 있는 것을 텍스트 형식으로 입력(값이 없는 것 입력 안해도 괜찮음)
+값 있는 것만 dictionary 형태로 입력
+payload = {
+    'method' :  ,
+    'currentPageSize' : ,
+    'pageIndex' : ,
+    'orderMode' : ,
+    'forward' : ,
+    'chose' : ,
+    'todayFlag' : ,
+    'selDate' : ,
+}
+
+data = rq.post(url, data = payload)
+data
+
+html = BeautifulSoup(data.content) beautifulsoup 객체로 변경
+html
+html_unicode = html.prettify() 다시 유니코드 형태로 변경
+tbl = pd.read_html(html_unicode) 이방법이지만 이젠 pandas에서 html직접 추출 막을 계획
+
+from io import StringIO
+마지막에
+response = rq.post(url, data=payload)
+response.raise_for_status()
+tbl = pd.read_html(StringIO(response.text))
+tbl
+로 바꿔줌
+
+
+
+

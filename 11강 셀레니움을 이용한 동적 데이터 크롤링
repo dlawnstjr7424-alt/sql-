@@ -1,0 +1,62 @@
+일반적인 크롤링 정적데이터만 가능(변하지 않는 데이터)
+한 페이지 안에서 원하는 정보 모두 드러나는 것 정적 데이터
+입력, 클릭, 로그인 등으로 데이터 바뀌는 것 동적 데이터
+셀레니움
+장점: 정적 + 동적 모두 가능
+단점: 상대적인 속도 느림
+
+정적 request 정적 페이지 빠름 beautifulSoup
+동적 selenium 정적/동적 페이지 상대적으로 느림 beautifulSoup, selenium
+
+pip install selenium
+pip install webdriver-manager
+
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from webdriver_manager.chrome import ChromeDriverManager
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+import time
+from bs4 import BeautifulSoup
+
+driver = webdriver.Chrome(service=Service(ChromeDriverManager().install())) 오류나면 밑에 코드 실행 이코드 실행시 크롬켜지면서 파이썬으로 조작되는 크롬 생성
+driver = webdriver.Chrome(ChromeDriverManager().install())
+url = 'https://www.naver.com'
+driver.get(url) 네이버 접속
+driver.find_element(By.LINK_TEXT, value = '뉴스') link가 달려있는 text로 접근 뉴스라는 element로
+driver.back() 뒤로나오기
+
+driver.find_element(By.CLASS_NAME, value = 'input_text').send_keys('퀀트 투자 포트폴리오') class명 input text에 퀀트 투자 포트폴리오 입력
+driver.find_element(By.CLASS_NAME, value = 'btn_submit').send_keys(Keys.Enter) Enter 키를 쳐라
+
+driver.find_element(By.CLASS_NAME, value = 'box_window').clear()
+driver.find_element(By.CLASS_NAME, value = 'box_window').send_keys('퀀트 투자 포트폴리오')
+
+XPATH? html이나 xml 중 특정 값의 태그나 속성을 찾기 쉽게 만든 주소
+누르고 싶은 탭 검사 copy > xpath
+driver.find_element(By.XPATH, value = '//*[@id="lnb"]/div[1]/div/div[1]/div[2]/a').click()
+
+driver.execute_script('window.scrollTo(0, document.body.scrollHeight);') 웹페이지 가장 하단까지 스크롤 내리라는 자바스크립트 명령어
+#driver.find_element(By.Tag_NAME, value = 'body').send_keys(Keys.PAGE_DOWN) 
+
+스크롤을 한 번 내리면 로딩 후 또 다른 페이지 나옴
+즉 그래서 끝까지 내리는 코드
+prev_height = driver.execute_script('return document.body.scrollHeight')
+
+while True:
+      driver.execute_script('window.scrollTo(0, document.body.scrollHeight);') 웹페이지 가장 하단까지 스크롤 내림
+      time.sleep(2) 페이지 로딩되는 시간을 기다리기 위해 2초동안 슬립을 줌
+
+      curr_height = driver.execute_script('return document.body.scrollHeight') 현재 높이 다시 저장   
+      if curr_height == prev_height: 기존과 현재 높이 같다는 것은 끝까지 내려갔다는 뜻
+         break
+      prev_height == curr_height
+      
+모든 제목 크롤링
+html = BeautifulSoup(driver.page_source) 열려있는 페이지 html 정보
+txt = html.find_all(class_ = 'api_txt_lines total_tit_cross_trigger') 해당 태그 정보만 찾음
+txt_list = [i.text for i in txt] text에 해당하는 정보만 반환
+
+driver.quit() 열려있던 페이지 종료
+
+

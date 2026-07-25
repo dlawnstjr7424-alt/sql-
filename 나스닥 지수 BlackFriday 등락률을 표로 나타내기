@@ -1,0 +1,118 @@
+import yfinance as yf
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# 1. 나스닥 데이터
+df = yf.download(
+    '^IXIC',
+    start='2026-01-01',
+    end ='2026-07-26',
+    auto_adjust=False,
+    progress=False
+)
+
+# 2. 컬럼이 MultiIndex면 정리
+if isinstance(df.columns, pd.MultiIndex):
+    df.columns = df.columns.get_level_values(0)
+
+# 3. Date를 컬럼으로
+df = df.reset_index()
+
+# 4. 등락률
+df['등락률'] = df['Close'].pct_change() * 100
+
+# 5. 금요일
+friday = df[df['Date'].dt.dayofweek == 4].copy()
+
+# 6. 상승/하락 구분
+friday['구분'] = friday['등락률'].apply(
+    lambda x: '상승' if x > 0 else '하락' if x < 0 else '보합'
+)
+
+# 7. 상세 표
+table = friday[['Date', 'Close', '등락률', '구분']].copy()
+
+table.columns = [
+    '날짜',
+    '나스닥 종가',
+    '등락률(%)',
+    '구분'
+]
+
+table['날짜'] = table['날짜'].dt.strftime('%Y-%m-%d')
+table['나스닥 종가'] = table['나스닥 종가'].round(2)
+table['등락률(%)'] = table['등락률(%)'].round(2)
+
+print(table)
+
+
+# 8. 요약 계산
+up_count = (friday['등락률'] > 0).sum()
+down_count = (friday['등락률'] < 0).sum()
+
+up_sum = friday.loc[
+    friday['등락률'] > 0,
+    '등락률'
+].sum()
+
+down_sum = friday.loc[
+    friday['등락률'] < 0,
+    '등락률'
+].sum()
+
+
+# 9. 요약표
+summary = pd.DataFrame({
+    '구분': ['상승', '하락'],
+    '횟수': [up_count, down_count],
+    '등락률 총합(%)': [
+        round(up_sum, 2),
+        round(down_sum, 2)
+    ]
+})
+
+print(summary)
+
+
+# 상세표
+fig, ax = plt.subplots(
+    figsize=(9, max(4, len(table) * 0.45))
+)
+
+ax.axis('off')
+
+detail_table = ax.table(
+    cellText=table.values,
+    colLabels=table.columns,
+    cellLoc='center',
+    loc='center'
+)
+
+detail_table.auto_set_font_size(False)
+detail_table.set_fontsize(10)
+detail_table.scale(1, 1.5)
+
+plt.tight_layout()
+plt.savefig('nasdaq_friday_table.png', dpi=300, bbox_inches='tight')
+plt.show()
+
+
+# 요약표
+fig, ax = plt.subplots(figsize=(8, 2.5))
+
+ax.axis('off')
+
+summary_table = ax.table(
+    cellText=summary.values,
+    colLabels=summary.columns,
+    cellLoc='center',
+    loc='center'
+)
+
+summary_table.auto_set_font_size(False)
+summary_table.set_fontsize(11)
+summary_table.scale(1, 1.8)
+
+plt.tight_layout()
+plt.savefig('nasdaq_friday_summary.png', dpi=300, bbox_inches='tight')
+plt.show()
